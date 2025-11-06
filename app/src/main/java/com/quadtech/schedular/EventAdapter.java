@@ -1,0 +1,111 @@
+package com.quadtech.schedular;
+
+import android.graphics.Paint;
+import android.text.TextUtils;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.quadtech.schedular.databinding.ItemEventBinding;
+
+import java.text.SimpleDateFormat;
+import java.util.List;
+import java.util.Locale;
+
+public class EventAdapter extends RecyclerView.Adapter<EventAdapter.EventViewHolder> {
+
+    private final List<Event> events;
+    private final OnItemClickListener clickListener;
+    private final OnItemLongClickListener longClickListener;
+    private final OnTaskStatusChangeListener taskStatusChangeListener;
+    private final OnShareButtonClickListener shareButtonClickListener;
+
+    public interface OnItemClickListener {
+        void onItemClick(Event event);
+    }
+
+    public interface OnItemLongClickListener {
+        void onItemLongClick(Event event);
+    }
+
+    public interface OnTaskStatusChangeListener {
+        void onTaskStatusChanged(Event event, boolean isCompleted);
+    }
+
+    public interface OnShareButtonClickListener {
+        void onShareButtonClick(Event event);
+    }
+
+    public EventAdapter(List<Event> events, OnItemClickListener clickListener, OnItemLongClickListener longClickListener, OnTaskStatusChangeListener taskStatusChangeListener, OnShareButtonClickListener shareButtonClickListener) {
+        this.events = events;
+        this.clickListener = clickListener;
+        this.longClickListener = longClickListener;
+        this.taskStatusChangeListener = taskStatusChangeListener;
+        this.shareButtonClickListener = shareButtonClickListener;
+    }
+
+    @NonNull
+    @Override
+    public EventViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        ItemEventBinding binding = ItemEventBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
+        return new EventViewHolder(binding);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull EventViewHolder holder, int position) {
+        holder.bind(events.get(position), clickListener, longClickListener, taskStatusChangeListener, shareButtonClickListener);
+    }
+
+    @Override
+    public int getItemCount() {
+        return events.size();
+    }
+
+    public static class EventViewHolder extends RecyclerView.ViewHolder {
+        private final ItemEventBinding binding;
+        private final SimpleDateFormat timeFormat = new SimpleDateFormat("hh:mm a", Locale.getDefault());
+
+        public EventViewHolder(ItemEventBinding binding) {
+            super(binding.getRoot());
+            this.binding = binding;
+        }
+
+        public void bind(final Event event, final OnItemClickListener clickListener, final OnItemLongClickListener longClickListener, final OnTaskStatusChangeListener taskStatusChangeListener, final OnShareButtonClickListener shareButtonClickListener) {
+            binding.titleTextView.setText(event.title);
+            String time = timeFormat.format(event.startDate) + " - " + timeFormat.format(event.endDate);
+            binding.timeTextView.setText(time);
+
+            binding.completedCheckBox.setChecked(event.isCompleted);
+            binding.titleTextView.setPaintFlags(event.isCompleted ? binding.titleTextView.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG : binding.titleTextView.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
+
+            if (!TextUtils.isEmpty(event.location)) {
+                binding.locationTextView.setText(event.location);
+                binding.locationTextView.setVisibility(View.VISIBLE);
+            } else {
+                binding.locationTextView.setVisibility(View.GONE);
+            }
+
+            if (!TextUtils.isEmpty(event.notes)) {
+                binding.notesTextView.setText(event.notes);
+                binding.notesTextView.setVisibility(View.VISIBLE);
+            } else {
+                binding.notesTextView.setVisibility(View.GONE);
+            }
+
+            itemView.setOnClickListener(v -> clickListener.onItemClick(event));
+            itemView.setOnLongClickListener(v -> {
+                longClickListener.onItemLongClick(event);
+                return true;
+            });
+            binding.completedCheckBox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (taskStatusChangeListener != null) {
+                    taskStatusChangeListener.onTaskStatusChanged(event, isChecked);
+                }
+            });
+            binding.shareButton.setOnClickListener(v -> shareButtonClickListener.onShareButtonClick(event));
+        }
+    }
+}
