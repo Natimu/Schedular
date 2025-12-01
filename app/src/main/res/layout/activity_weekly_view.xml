@@ -25,12 +25,10 @@
 
         </com.google.android.material.appbar.AppBarLayout>
 
-        <com.prolificinteractive.materialcalendarview.MaterialCalendarView
+        <com.quadtech.schedular.CustomCalendarView
             android:id="@+id/weekCalendarView"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:mcv_calendarMode="week"
-            app:mcv_firstDayOfWeek="sunday" />
+            android:layout_height="wrap_content" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/eventsRecyclerView"

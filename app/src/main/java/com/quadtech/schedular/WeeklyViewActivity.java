@@ -13,11 +13,10 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.Toast;
 
-import com.prolificinteractive.materialcalendarview.CalendarDay;
 import com.quadtech.schedular.databinding.ActivityWeeklyViewBinding;
 
-import org.threeten.bp.LocalDate;
 import org.threeten.bp.ZoneId;
+import org.threeten.bp.LocalDate;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -35,12 +34,13 @@ public class WeeklyViewActivity extends AppCompatActivity {
     private final Executor executor = Executors.newSingleThreadExecutor();
     private EventAdapter adapter;
     private final List<Event> eventList = new ArrayList<>();
+    private LocalDate selectedDate;
 
     private final ActivityResultLauncher<Intent> eventResultLauncher = registerForActivityResult(
         new ActivityResultContracts.StartActivityForResult(),
         result -> {
             if (result.getResultCode() == Activity.RESULT_OK) {
-                loadEventsForDate(binding.weekCalendarView.getSelectedDate());
+                loadEventsForDate(selectedDate);
             }
         });
 
@@ -55,19 +55,25 @@ public class WeeklyViewActivity extends AppCompatActivity {
 
         db = AppDatabase.getDatabase(getApplicationContext());
 
-        binding.weekCalendarView.addDecorator(new SelectionDecorator(this));
-        binding.weekCalendarView.addDecorator(new CurrentDayDecorator(this));
-        binding.weekCalendarView.setSelectedDate(CalendarDay.today());
-        loadEventsForDate(CalendarDay.today());
+        binding.weekCalendarView.setMode(CustomCalendarView.Mode.WEEK);
+        selectedDate = LocalDate.now();
+        binding.weekCalendarView.setSelectedDate(selectedDate);
+        loadEventsForDate(selectedDate);
 
-        binding.weekCalendarView.setOnDateChangedListener((widget, date, selected) -> loadEventsForDate(date));
-        binding.weekCalendarView.setOnDateLongClickListener((widget, date) -> openDaily(date));
+        binding.weekCalendarView.setOnDateSelectedListener(date -> {
+            selectedDate = date;
+            loadEventsForDate(date);
+        });
+        binding.weekCalendarView.setOnDateLongClickListener(this::openDaily);
+        binding.weekCalendarView.setOnWeekTabClickListener(weekStart -> {
+            selectedDate = weekStart;
+            loadEventsForDate(weekStart);
+        });
 
         binding.fab.setOnClickListener(v -> {
             Intent intent = new Intent(this, AddEventActivity.class);
-            CalendarDay selected = binding.weekCalendarView.getSelectedDate();
-            if (selected != null) {
-                intent.putExtra("selectedDate", selected.getDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+            if (selectedDate != null) {
+                intent.putExtra("selectedDate", selectedDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
             }
             eventResultLauncher.launch(intent);
         });
@@ -98,17 +104,18 @@ public class WeeklyViewActivity extends AppCompatActivity {
         binding.eventsRecyclerView.setAdapter(adapter);
     }
 
-    private void loadEventsForDate(CalendarDay date) {
+    private void loadEventsForDate(LocalDate date) {
         if (date == null) return;
         executor.execute(() -> {
             Calendar calStart = Calendar.getInstance();
-            calStart.setTime(new Date(date.getDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()));
+            long startMillis = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+            calStart.setTimeInMillis(startMillis);
             calStart.set(Calendar.HOUR_OF_DAY, 0);
             calStart.set(Calendar.MINUTE, 0);
             calStart.set(Calendar.SECOND, 0);
 
             Calendar calEnd = Calendar.getInstance();
-            calEnd.setTime(new Date(date.getDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()));
+            calEnd.setTimeInMillis(startMillis);
             calEnd.set(Calendar.HOUR_OF_DAY, 23);
             calEnd.set(Calendar.MINUTE, 59);
             calEnd.set(Calendar.SECOND, 59);
@@ -153,9 +160,9 @@ public class WeeklyViewActivity extends AppCompatActivity {
         startActivity(Intent.createChooser(shareIntent, "Share Event"));
     }
 
-    private void openDaily(CalendarDay date) {
+    private void openDaily(LocalDate date) {
         Intent intent = new Intent(this, DailyViewActivity.class);
-        intent.putExtra("selectedDate", date.getDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        intent.putExtra("selectedDate", date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
         startActivity(intent);
     }
 
@@ -177,9 +184,8 @@ public class WeeklyViewActivity extends AppCompatActivity {
             return true;
         } else if (itemId == R.id.action_daily_view) {
             Intent intent = new Intent(this, DailyViewActivity.class);
-            CalendarDay selected = binding.weekCalendarView.getSelectedDate();
-            if (selected != null) {
-                intent.putExtra("selectedDate", selected.getDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+            if (selectedDate != null) {
+                intent.putExtra("selectedDate", selectedDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
             }
             startActivity(intent);
             return true;

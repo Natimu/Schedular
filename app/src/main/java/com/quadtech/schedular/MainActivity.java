@@ -13,7 +13,6 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.Toast;
 
-import com.prolificinteractive.materialcalendarview.CalendarDay;
 import com.quadtech.schedular.databinding.ActivityMainBinding;
 
 import org.threeten.bp.Instant;
@@ -38,7 +37,7 @@ public class MainActivity extends AppCompatActivity {
     private final Executor executor = Executors.newSingleThreadExecutor();
     private EventAdapter adapter;
     private final List<Event> eventList = new ArrayList<>();
-    private CalendarDay selectedDate;
+    private LocalDate selectedDate;
     private Map<Integer, Category> categoryMap = new HashMap<>();
 
     private final ActivityResultLauncher<Intent> eventResultLauncher = registerForActivityResult(
@@ -60,10 +59,9 @@ public class MainActivity extends AppCompatActivity {
 
         db = AppDatabase.getDatabase(getApplicationContext());
 
-        binding.calendarView.addDecorator(new CurrentDayDecorator(this));
-        binding.calendarView.addDecorator(new SelectionDecorator(this));
-        binding.calendarView.setSelectedDate(CalendarDay.today());
-        selectedDate = CalendarDay.today();
+        binding.calendarView.setMode(CustomCalendarView.Mode.MONTH);
+        binding.calendarView.setSelectedDate(LocalDate.now());
+        selectedDate = LocalDate.now();
         loadEventsForDate(selectedDate);
         loadCategories();
 
@@ -72,11 +70,16 @@ public class MainActivity extends AppCompatActivity {
             handleNavigationAction(item.getItemId());
         });
 
-        binding.calendarView.setOnDateChangedListener((widget, date, selected) -> {
+        binding.calendarView.setOnDateSelectedListener(date -> {
             selectedDate = date;
             loadEventsForDate(selectedDate);
         });
-        binding.calendarView.setOnDateLongClickListener((widget, date) -> openDailyView(date));
+        binding.calendarView.setOnDateLongClickListener(this::openDailyView);
+        binding.calendarView.setOnWeekTabClickListener(weekStart -> {
+            Intent intent = new Intent(this, WeeklyViewActivity.class);
+            intent.putExtra("selectedDate", weekStart.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+            startActivity(intent);
+        });
 
         adapter = new EventAdapter(eventList,
             event -> {
@@ -118,37 +121,44 @@ public class MainActivity extends AppCompatActivity {
     private void loadEvents() {
         executor.execute(() -> {
             List<Event> events = db.eventDao().getAllEvents();
-            HashSet<CalendarDay> dates = new HashSet<>();
+            Map<LocalDate, Integer> dates = new HashMap<>();
 
             for (Event event : events) {
                 if (event.startDate == null) continue;
                 LocalDate startDate = Instant.ofEpochMilli(event.startDate).atZone(ZoneId.systemDefault()).toLocalDate();
                 LocalDate endDate = Instant.ofEpochMilli(event.endDate != null ? event.endDate : event.startDate).atZone(ZoneId.systemDefault()).toLocalDate();
+                Integer colorInt = resolveCategoryColor(event.categoryId);
                 for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
-                    dates.add(CalendarDay.from(date));
+                    dates.put(date, colorInt);
                 }
             }
 
-            runOnUiThread(() -> {
-                binding.calendarView.removeDecorators();
-                binding.calendarView.addDecorator(new CurrentDayDecorator(this));
-                binding.calendarView.addDecorator(new SelectionDecorator(this));
-                binding.calendarView.addDecorator(new EventDecorator(this, dates));
-            });
+            runOnUiThread(() -> binding.calendarView.setEventDates(dates));
         });
     }
 
-    private void loadEventsForDate(CalendarDay date) {
+    private Integer resolveCategoryColor(Integer categoryId) {
+        if (categoryId == null) return null;
+        Category category = categoryMap.get(categoryId);
+        if (category == null || category.colorHex == null) return null;
+        try {
+            return android.graphics.Color.parseColor(category.colorHex);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private void loadEventsForDate(LocalDate date) {
         if (date == null) return;
         executor.execute(() -> {
             Calendar calStart = Calendar.getInstance();
-            calStart.setTimeInMillis(date.getDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+            calStart.setTimeInMillis(date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
             calStart.set(Calendar.HOUR_OF_DAY, 0);
             calStart.set(Calendar.MINUTE, 0);
             calStart.set(Calendar.SECOND, 0);
 
             Calendar calEnd = Calendar.getInstance();
-            calEnd.setTimeInMillis(date.getDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+            calEnd.setTimeInMillis(date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
             calEnd.set(Calendar.HOUR_OF_DAY, 23);
             calEnd.set(Calendar.MINUTE, 59);
             calEnd.set(Calendar.SECOND, 59);
@@ -227,7 +237,7 @@ public class MainActivity extends AppCompatActivity {
             return true;
         } else if (itemId == R.id.action_daily_view) {
             Intent intent = new Intent(this, DailyViewActivity.class);
-            intent.putExtra("selectedDate", selectedDate.getDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+            intent.putExtra("selectedDate", selectedDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
             eventResultLauncher.launch(intent);
             return true;
         }
@@ -264,14 +274,14 @@ public class MainActivity extends AppCompatActivity {
 
     private void openAddEventScreen(String type) {
         Intent intent = new Intent(MainActivity.this, AddEventActivity.class);
-        intent.putExtra("selectedDate", selectedDate.getDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        intent.putExtra("selectedDate", selectedDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
         intent.putExtra("prefillType", type);
         eventResultLauncher.launch(intent);
     }
 
-    private void openDailyView(CalendarDay day) {
+    private void openDailyView(LocalDate day) {
         Intent intent = new Intent(this, DailyViewActivity.class);
-        intent.putExtra("selectedDate", day.getDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        intent.putExtra("selectedDate", day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
         startActivity(intent);
     }
 }

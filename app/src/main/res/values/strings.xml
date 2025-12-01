@@ -33,4 +33,6 @@
     <string name="unassigned_tasks_empty">No unassigned tasks yet.</string>
     <string name="categories_empty">No categories yet.</string>
     <string name="unassigned_hint">Leave blank to keep this item unassigned.</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
 </resources>
