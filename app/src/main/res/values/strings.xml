@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">Schedular</string>
+    <string name="add_event">Add Event</string>
+    <string name="title">Title</string>
+    <string name="start_date_time">Start Date &amp; Time</string>
+    <string name="end_date_time">End Date &amp; Time</string>
+    <string name="location_optional">Location (Optional)</string>
+    <string name="notes_optional">Notes (Optional)</string>
+    <string name="save">Save</string>
+    <string name="daily_view">Daily View</string>
+    <string name="weekly_view">Weekly View</string>
+    <string name="monthly_view">Monthly View</string>
+    <string name="share">Share</string>
+    <string name="create_item">Create Item</string>
+    <string name="view_categories">Categories</string>
+    <string name="view_unassigned_tasks">Unassigned Tasks</string>
+    <string name="coming_soon">Coming soon</string>
+    <string name="categories_title">Categories</string>
+    <string name="add_category">Add Category</string>
+    <string name="category_name">Category Name</string>
+    <string name="category_description_optional">Description (Optional)</string>
+    <string name="category_color">Color</string>
+    <string name="unassigned_title">Unassigned Tasks</string>
+    <string name="task_label">Task</string>
+    <string name="event_label">Event</string>
+    <string name="type_hint">Type</string>
+    <string name="category_hint">Category</string>
+    <string name="no_date_time">No date/time</string>
+    <string name="event_saved">Event Saved</string>
+    <string name="category_saved">Category Saved</string>
+    <string name="title_required">Title cannot be empty</string>
+    <string name="select_type_error">Please select a type</string>
+    <string name="unassigned_tasks_empty">No unassigned tasks yet.</string>
+    <string name="categories_empty">No categories yet.</string>
+    <string name="unassigned_hint">Leave blank to keep this item unassigned.</string>
+</resources>

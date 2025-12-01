@@ -1,0 +1,28 @@
+<resources>
+    <string-array name="reminder_options">
+        <item>No reminder</item>
+        <item>5 minutes before</item>
+        <item>15 minutes before</item>
+        <item>30 minutes before</item>
+        <item>1 hour before</item>
+        <item>1 day before</item>
+    </string-array>
+
+    <string-array name="category_color_names">
+        <item>Coral</item>
+        <item>Amber</item>
+        <item>Mint</item>
+        <item>Sky</item>
+        <item>Lavender</item>
+        <item>Slate</item>
+    </string-array>
+
+    <string-array name="category_color_values">
+        <item>#F87171</item>
+        <item>#FBBF24</item>
+        <item>#34D399</item>
+        <item>#38BDF8</item>
+        <item>#C084FC</item>
+        <item>#94A3B8</item>
+    </string-array>
+</resources>
