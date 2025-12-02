@@ -28,7 +28,8 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:padding="12dp" />
+            android:padding="12dp"
+            android:paddingBottom="72dp" />
 
         <TextView
             android:id="@+id/emptyStateText"
@@ -45,10 +46,24 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="96dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginStart="16dp"
         android:contentDescription="@string/add_category"
         app:layout_anchorGravity="bottom|end"
         app:srcCompat="@android:drawable/ic_input_add"
         app:backgroundTint="?attr/colorSecondary" />
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNavigation"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:layout_gravity="bottom"
+        android:background="?attr/colorSurface"
+        app:itemIconTint="@color/colorOnSurface"
+        app:itemTextColor="@color/colorOnSurface"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/bottom_nav_menu" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

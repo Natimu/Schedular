@@ -6,7 +6,7 @@ import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
-@Database(entities = {Event.class, Category.class}, version = 3, exportSchema = false)
+@Database(entities = {Event.class, Category.class}, version = 4, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract EventDao eventDao();
     public abstract CategoryDao categoryDao();

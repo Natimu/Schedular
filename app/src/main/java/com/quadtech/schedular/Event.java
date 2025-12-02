@@ -17,4 +17,7 @@ public class Event {
     public int reminder;
     public String type; // EVENT or TASK
     public Integer categoryId;
+    public String recurrence; // NONE, DAILY, WEEKLY, MONTHLY
+    public Long recurrenceEndDate; // optional end date for recurrence
+    public int priority; // 0 none, 1 low, 2 medium, 3 high
 }

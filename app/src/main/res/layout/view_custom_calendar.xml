@@ -15,9 +15,10 @@
             android:id="@+id/prevButton"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@android:color/transparent"
             android:contentDescription="@string/previous"
-            android:src="@android:drawable/ic_media_previous" />
+            android:src="@drawable/ic_arrow_left_black"
+            android:tint="@null" />
 
         <TextView
             android:id="@+id/monthTitle"
@@ -32,9 +33,10 @@
             android:id="@+id/nextButton"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@android:color/transparent"
             android:contentDescription="@string/next"
-            android:src="@android:drawable/ic_media_next" />
+            android:src="@drawable/ic_arrow_right_black"
+            android:tint="@null" />
     </LinearLayout>
 
     <LinearLayout
@@ -59,7 +61,7 @@
 
     <View
         android:layout_width="match_parent"
-        android:layout_height="1dp"
+        android:layout_height="@dimen/calendar_divider_thickness"
         android:layout_marginTop="4dp"
         android:background="@color/line_gray" />
 

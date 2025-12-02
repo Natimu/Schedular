@@ -9,4 +9,7 @@
     <item
         android:id="@+id/action_daily_view"
         android:title="@string/daily_view" />
+    <item
+        android:id="@+id/action_unassigned"
+        android:title="@string/view_unassigned_tasks" />
 </menu>

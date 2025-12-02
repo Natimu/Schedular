@@ -26,13 +26,15 @@ public class HourlyEventAdapter extends RecyclerView.Adapter<HourlyEventAdapter.
     private final EventAdapter.OnItemLongClickListener longClickListener;
     private final EventAdapter.OnTaskStatusChangeListener taskStatusChangeListener;
     private final EventAdapter.OnShareButtonClickListener shareButtonClickListener;
+    private final EventAdapter.CategoryProvider categoryProvider;
 
-    public HourlyEventAdapter(Context context, List<Event> events, EventAdapter.OnItemClickListener clickListener, EventAdapter.OnItemLongClickListener longClickListener, EventAdapter.OnTaskStatusChangeListener taskStatusChangeListener, EventAdapter.OnShareButtonClickListener shareButtonClickListener) {
+    public HourlyEventAdapter(Context context, List<Event> events, EventAdapter.OnItemClickListener clickListener, EventAdapter.OnItemLongClickListener longClickListener, EventAdapter.OnTaskStatusChangeListener taskStatusChangeListener, EventAdapter.OnShareButtonClickListener shareButtonClickListener, EventAdapter.CategoryProvider categoryProvider) {
         this.context = context;
         this.clickListener = clickListener;
         this.longClickListener = longClickListener;
         this.taskStatusChangeListener = taskStatusChangeListener;
         this.shareButtonClickListener = shareButtonClickListener;
+        this.categoryProvider = categoryProvider;
         for (int i = 0; i < 24; i++) {
             eventsByHour[i] = new java.util.ArrayList<>();
         }
@@ -41,10 +43,8 @@ public class HourlyEventAdapter extends RecyclerView.Adapter<HourlyEventAdapter.
             Calendar cal = Calendar.getInstance();
             cal.setTimeInMillis(event.startDate);
             int startHour = cal.get(Calendar.HOUR_OF_DAY);
-            cal.setTimeInMillis(event.endDate != null ? event.endDate : event.startDate);
-            int endHour = cal.get(Calendar.HOUR_OF_DAY);
-            for (int i = startHour; i <= endHour; i++) {
-                eventsByHour[i].add(event);
+            if (startHour >= 0 && startHour < 24) {
+                eventsByHour[startHour].add(event);
             }
         }
     }
@@ -80,11 +80,16 @@ public class HourlyEventAdapter extends RecyclerView.Adapter<HourlyEventAdapter.
             cal.set(Calendar.HOUR_OF_DAY, hour);
             cal.set(Calendar.MINUTE, 0);
             binding.hourTextView.setText(hourFormat.format(cal.getTime()));
+            if (eventsInHour != null && !eventsInHour.isEmpty()) {
+                binding.hourTextView.setTextColor(context.getResources().getColor(android.R.color.black));
+            } else {
+                binding.hourTextView.setTextColor(context.getResources().getColor(R.color.light_gray));
+            }
 
             binding.eventsContainer.removeAllViews();
             for (Event event : eventsInHour) {
                 ItemEventBinding eventBinding = ItemEventBinding.inflate(LayoutInflater.from(context));
-                new EventAdapter.EventViewHolder(eventBinding).bind(event, clickListener, longClickListener, taskStatusChangeListener, shareButtonClickListener);
+                new EventAdapter.EventViewHolder(eventBinding).bind(event, clickListener, longClickListener, taskStatusChangeListener, shareButtonClickListener, categoryProvider);
                 binding.eventsContainer.addView(eventBinding.getRoot());
             }
         }

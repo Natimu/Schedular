@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Calendar sizing -->
+    <dimen name="calendar_row_height">60dp</dimen>
+    <dimen name="calendar_day_padding">8dp</dimen>
+    <dimen name="calendar_day_margin">1dp</dimen>
+    <dimen name="calendar_day_bar_height">8dp</dimen>
+    <dimen name="calendar_dot_size">8dp</dimen>
+    <dimen name="calendar_dot_spacing">4dp</dimen>
+    <dimen name="calendar_week_tab_width">22dp</dimen>
+    <dimen name="calendar_divider_thickness">1dp</dimen>
+</resources>

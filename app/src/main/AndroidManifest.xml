@@ -30,6 +30,9 @@
             android:name=".AddEventActivity"
             android:label="@string/add_event" />
         <activity
+            android:name=".EventSummaryActivity"
+            android:label="@string/event_summary" />
+        <activity
             android:name=".DailyViewActivity"
             android:label="@string/daily_view" />
         <activity
@@ -44,6 +47,9 @@
         <activity
             android:name=".UnassignedTasksActivity"
             android:label="@string/unassigned_title" />
+        <activity
+            android:name=".CategorySummaryActivity"
+            android:label="@string/category_summary" />
 
         <receiver android:name=".NotificationReceiver" />
 

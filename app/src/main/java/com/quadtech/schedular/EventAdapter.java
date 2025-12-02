@@ -91,6 +91,7 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.EventViewHol
 
         public void bind(final Event event, final OnItemClickListener clickListener, final OnItemLongClickListener longClickListener, final OnTaskStatusChangeListener taskStatusChangeListener, final OnShareButtonClickListener shareButtonClickListener, final CategoryProvider categoryProvider) {
             binding.titleTextView.setText(event.title);
+            binding.titleTextView.setTextColor(ContextCompat.getColor(binding.getRoot().getContext(), android.R.color.black));
             String typeLabel = "EVENT";
             if ("TASK".equalsIgnoreCase(event.type)) {
                 typeLabel = binding.getRoot().getContext().getString(R.string.task_label);
@@ -116,6 +117,7 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.EventViewHol
                 timeText = timeFormat.format(event.startDate) + " - " + timeFormat.format(event.endDate);
             }
             binding.timeTextView.setText(timeText);
+            binding.timeTextView.setTextColor(ContextCompat.getColor(binding.getRoot().getContext(), android.R.color.black));
 
             binding.completedCheckBox.setChecked(event.isCompleted);
             binding.titleTextView.setPaintFlags(event.isCompleted ? binding.titleTextView.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG : binding.titleTextView.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
@@ -123,6 +125,7 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.EventViewHol
             if (!TextUtils.isEmpty(event.location)) {
                 binding.locationTextView.setText(event.location);
                 binding.locationTextView.setVisibility(View.VISIBLE);
+                binding.locationTextView.setTextColor(ContextCompat.getColor(binding.getRoot().getContext(), android.R.color.black));
             } else {
                 binding.locationTextView.setVisibility(View.GONE);
             }
@@ -130,6 +133,7 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.EventViewHol
             if (!TextUtils.isEmpty(event.notes)) {
                 binding.notesTextView.setText(event.notes);
                 binding.notesTextView.setVisibility(View.VISIBLE);
+                binding.notesTextView.setTextColor(ContextCompat.getColor(binding.getRoot().getContext(), android.R.color.black));
             } else {
                 binding.notesTextView.setVisibility(View.GONE);
             }
@@ -158,6 +162,8 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.EventViewHol
                 binding.categoryChip.setVisibility(View.GONE);
             }
 
+            setPriorityChip(event.priority);
+
             itemView.setOnClickListener(v -> clickListener.onItemClick(event));
             itemView.setOnLongClickListener(v -> {
                 longClickListener.onItemLongClick(event);
@@ -174,6 +180,34 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.EventViewHol
             } else {
                 binding.shareButton.setVisibility(View.GONE);
             }
+        }
+
+        private void setPriorityChip(int priority) {
+            String label;
+            int color;
+            switch (priority) {
+                case 1:
+                    label = "Low";
+                    color = ContextCompat.getColor(binding.getRoot().getContext(), android.R.color.holo_blue_light);
+                    break;
+                case 2:
+                    label = "Medium";
+                    color = ContextCompat.getColor(binding.getRoot().getContext(), android.R.color.holo_orange_light);
+                    break;
+                case 3:
+                    label = "High";
+                    color = ContextCompat.getColor(binding.getRoot().getContext(), android.R.color.holo_red_light);
+                    break;
+                default:
+                    binding.priorityChip.setVisibility(View.GONE);
+                    return;
+            }
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(color);
+            bg.setCornerRadius(12f);
+            binding.priorityChip.setBackground(bg);
+            binding.priorityChip.setText(label);
+            binding.priorityChip.setVisibility(View.VISIBLE);
         }
     }
 }

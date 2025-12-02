@@ -19,11 +19,20 @@ public interface EventDao {
     @Query("SELECT * FROM events WHERE id = :id")
     Event getEventById(int id);
 
-    @Query("SELECT * FROM events WHERE startDate IS NULL ORDER BY id DESC")
+    @Query("SELECT * FROM events WHERE startDate IS NULL ORDER BY priority DESC, id DESC")
     List<Event> getUnassignedEvents();
 
     @Query("SELECT * FROM events WHERE categoryId = :categoryId ORDER BY startDate LIMIT :limit")
     List<Event> getEventsForCategory(int categoryId, int limit);
+
+    @Query("UPDATE events SET categoryId = NULL WHERE categoryId = :categoryId")
+    void clearCategory(int categoryId);
+
+    @Query("DELETE FROM events")
+    void deleteAll();
+
+    @Query("SELECT COUNT(*) FROM events")
+    int getCount();
 
     @Insert
     long insert(Event event);

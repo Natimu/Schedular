@@ -4,6 +4,10 @@
     <string name="title">Title</string>
     <string name="start_date_time">Start Date &amp; Time</string>
     <string name="end_date_time">End Date &amp; Time</string>
+    <string name="start_date">Start Date</string>
+    <string name="end_date">End Date</string>
+    <string name="select_date">Select Date</string>
+    <string name="select_time">Select Time</string>
     <string name="location_optional">Location (Optional)</string>
     <string name="notes_optional">Notes (Optional)</string>
     <string name="save">Save</string>
@@ -13,7 +17,7 @@
     <string name="share">Share</string>
     <string name="create_item">Create Item</string>
     <string name="view_categories">Categories</string>
-    <string name="view_unassigned_tasks">Unassigned Tasks</string>
+    <string name="view_unassigned_tasks">Unassigned</string>
     <string name="coming_soon">Coming soon</string>
     <string name="categories_title">Categories</string>
     <string name="add_category">Add Category</string>
@@ -25,6 +29,8 @@
     <string name="event_label">Event</string>
     <string name="type_hint">Type</string>
     <string name="category_hint">Category</string>
+    <string name="recurrence_hint">Recurrence</string>
+    <string name="priority_hint">Priority</string>
     <string name="no_date_time">No date/time</string>
     <string name="event_saved">Event Saved</string>
     <string name="category_saved">Category Saved</string>
@@ -35,4 +41,10 @@
     <string name="unassigned_hint">Leave blank to keep this item unassigned.</string>
     <string name="previous">Previous</string>
     <string name="next">Next</string>
+    <string name="event_summary">Event Summary</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="location_prefix">Location: %1$s</string>
+    <string name="category_summary">Category Summary</string>
+    <string name="no_description">No description</string>
 </resources>

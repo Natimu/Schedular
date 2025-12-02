@@ -5,9 +5,11 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.core.content.ContextCompat;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -18,10 +20,13 @@ import com.quadtech.schedular.databinding.ActivityDailyViewBinding;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import org.threeten.bp.LocalDate;
 
 public class DailyViewActivity extends AppCompatActivity {
 
@@ -30,6 +35,7 @@ public class DailyViewActivity extends AppCompatActivity {
     private final Executor executor = Executors.newSingleThreadExecutor();
     private HourlyEventAdapter adapter;
     private long selectedDate;
+    private Map<Integer, Category> categoryMap = new HashMap<>();
 
     private final ActivityResultLauncher<Intent> eventResultLauncher = registerForActivityResult(
         new ActivityResultContracts.StartActivityForResult(),
@@ -47,6 +53,7 @@ public class DailyViewActivity extends AppCompatActivity {
 
         setSupportActionBar(binding.toolbar);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        styleToolbar();
 
         db = AppDatabase.getDatabase(getApplicationContext());
 
@@ -62,36 +69,35 @@ public class DailyViewActivity extends AppCompatActivity {
         });
 
         binding.eventsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        binding.fab.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.light_baby_blue));
+
+        loadCategories();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        loadCategories();
         loadEventsForDate(selectedDate);
     }
 
     private void loadEventsForDate(long date) {
         executor.execute(() -> {
-            Calendar calStart = Calendar.getInstance();
-            calStart.setTimeInMillis(date);
-            calStart.set(Calendar.HOUR_OF_DAY, 0);
-            calStart.set(Calendar.MINUTE, 0);
-            calStart.set(Calendar.SECOND, 0);
-
-            Calendar calEnd = Calendar.getInstance();
-            calEnd.setTimeInMillis(date);
-            calEnd.set(Calendar.HOUR_OF_DAY, 23);
-            calEnd.set(Calendar.MINUTE, 59);
-            calEnd.set(Calendar.SECOND, 59);
-
-            List<Event> dailyEvents = db.eventDao().getEventsForDate(calStart.getTimeInMillis(), calEnd.getTimeInMillis());
+            List<Event> allEvents = db.eventDao().getAllEvents();
+            List<Event> dailyEvents = new ArrayList<>();
+            LocalDate target = org.threeten.bp.Instant.ofEpochMilli(date).atZone(org.threeten.bp.ZoneId.systemDefault()).toLocalDate();
+            for (Event event : allEvents) {
+                if (RecurrenceUtils.occursOn(event, target)) {
+                    dailyEvents.add(event);
+                }
+            }
 
             runOnUiThread(() -> {
                 adapter = new HourlyEventAdapter(this, dailyEvents,
                     event -> {
-                        Intent intent = new Intent(DailyViewActivity.this, AddEventActivity.class);
-                        intent.putExtra("eventId", event.id);
-                        eventResultLauncher.launch(intent);
+                        Intent intent = new Intent(DailyViewActivity.this, EventSummaryActivity.class);
+                        intent.putExtra(EventSummaryActivity.EXTRA_EVENT_ID, event.id);
+                        startActivity(intent);
                     },
                     event -> {
                         new AlertDialog.Builder(DailyViewActivity.this)
@@ -106,9 +112,11 @@ public class DailyViewActivity extends AppCompatActivity {
                         event.isCompleted = isCompleted;
                         updateEvent(event);
                     },
-                    this::shareEvent
+                    this::shareEvent,
+                    categoryId -> categoryMap.get(categoryId)
                 );
                 binding.eventsRecyclerView.setAdapter(adapter);
+                binding.eventsRecyclerView.scrollToPosition(8);
             });
         });
     }
@@ -145,6 +153,57 @@ public class DailyViewActivity extends AppCompatActivity {
         startActivity(Intent.createChooser(shareIntent, "Share Event"));
     }
 
+    private void styleToolbar() {
+        int accent = ContextCompat.getColor(this, R.color.light_baby_blue);
+        int textColor = ContextCompat.getColor(this, android.R.color.black);
+        binding.toolbar.setBackgroundColor(accent);
+        binding.toolbar.setTitleTextColor(textColor);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle("Daily View");
+        } else {
+            binding.toolbar.setTitle("Daily View");
+        }
+        Drawable overflow = binding.toolbar.getOverflowIcon();
+        if (overflow != null) {
+            overflow = overflow.mutate();
+            overflow.setTint(textColor);
+            binding.toolbar.setOverflowIcon(overflow);
+        }
+        Drawable nav = binding.toolbar.getNavigationIcon();
+        if (nav != null) {
+            nav = nav.mutate();
+            nav.setTint(textColor);
+            binding.toolbar.setNavigationIcon(nav);
+        }
+    }
+
+    private Integer resolveCategoryColor(Integer categoryId) {
+        if (categoryId == null) return null;
+        Category category = categoryMap.get(categoryId);
+        if (category == null || category.colorHex == null) return null;
+        try {
+            return android.graphics.Color.parseColor(category.colorHex);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private void loadCategories() {
+        executor.execute(() -> {
+            List<Category> categories = db.categoryDao().getAll();
+            Map<Integer, Category> map = new HashMap<>();
+            for (Category category : categories) {
+                map.put(category.id, category);
+            }
+            runOnUiThread(() -> {
+                categoryMap = map;
+                if (adapter != null) {
+                    adapter.notifyDataSetChanged();
+                }
+            });
+        });
+    }
+
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.main_menu, menu);
@@ -163,6 +222,9 @@ public class DailyViewActivity extends AppCompatActivity {
             return true;
         } else if (itemId == R.id.action_weekly_view) {
             startActivity(new Intent(this, WeeklyViewActivity.class));
+            return true;
+        } else if (itemId == R.id.action_unassigned) {
+            startActivity(new Intent(this, UnassignedTasksActivity.class));
             return true;
         }
         return super.onOptionsItemSelected(item);

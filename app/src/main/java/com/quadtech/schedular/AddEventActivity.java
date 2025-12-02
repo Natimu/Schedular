@@ -3,6 +3,7 @@ package com.quadtech.schedular;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 
 import android.Manifest;
 import android.app.Activity;
@@ -14,6 +15,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -45,9 +47,11 @@ public class AddEventActivity extends AppCompatActivity {
     private Event currentEvent;
     private final SimpleDateFormat dateTimeFormat = new SimpleDateFormat("MM/dd/yyyy hh:mm a", Locale.getDefault());
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("MM/dd/yyyy", Locale.getDefault());
+    private final SimpleDateFormat timeFormat = new SimpleDateFormat("hh:mm a", Locale.getDefault());
     private final List<Category> categories = new ArrayList<>();
     private ArrayAdapter<String> categoryAdapter;
     private Integer selectedCategoryId = null;
+    private final String[] recurrenceValues = {"NONE", "DAILY", "WEEKLY", "MONTHLY"};
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,6 +61,7 @@ public class AddEventActivity extends AppCompatActivity {
 
         setSupportActionBar(binding.toolbar);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        styleToolbar();
 
         db = AppDatabase.getDatabase(getApplicationContext());
 
@@ -64,6 +69,16 @@ public class AddEventActivity extends AppCompatActivity {
                 R.array.reminder_options, android.R.layout.simple_spinner_item);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         binding.reminderSpinner.setAdapter(adapter);
+
+        ArrayAdapter<CharSequence> recurrenceAdapter = ArrayAdapter.createFromResource(this,
+            R.array.recurrence_options, android.R.layout.simple_spinner_item);
+        recurrenceAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.recurrenceSpinner.setAdapter(recurrenceAdapter);
+
+        ArrayAdapter<CharSequence> priorityAdapter = ArrayAdapter.createFromResource(this,
+            R.array.priority_options, android.R.layout.simple_spinner_item);
+        priorityAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.prioritySpinner.setAdapter(priorityAdapter);
 
         long selectedDate = getIntent().getLongExtra("selectedDate", -1);
         int eventId = getIntent().getIntExtra("eventId", -1);
@@ -79,22 +94,51 @@ public class AddEventActivity extends AppCompatActivity {
         setupTypeSelector();
         setupCategorySpinner();
 
-        binding.startDateEditText.setOnClickListener(v -> showDateTimePicker(binding.startDateEditText));
-        binding.endDateEditText.setOnClickListener(v -> showDateTimePicker(binding.endDateEditText));
+        binding.startDateEditText.setOnClickListener(v -> showDatePicker(binding.startDateEditText));
+        binding.endDateEditText.setOnClickListener(v -> showDatePicker(binding.endDateEditText));
+        binding.startTimeEditText.setOnClickListener(v -> showTimePicker(binding.startTimeEditText));
+        binding.endTimeEditText.setOnClickListener(v -> showTimePicker(binding.endTimeEditText));
 
         binding.saveButton.setOnClickListener(v -> saveEvent());
     }
 
-    private void showDateTimePicker(final EditText editText) {
+    private void styleToolbar() {
+        int textColor = ContextCompat.getColor(this, android.R.color.black);
+        binding.toolbar.setTitleTextColor(textColor);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle(R.string.add_event);
+        } else {
+            binding.toolbar.setTitle(getString(R.string.add_event));
+        }
+        Drawable overflow = binding.toolbar.getOverflowIcon();
+        if (overflow != null) {
+            overflow = overflow.mutate();
+            overflow.setTint(textColor);
+            binding.toolbar.setOverflowIcon(overflow);
+        }
+        Drawable nav = binding.toolbar.getNavigationIcon();
+        if (nav != null) {
+            nav = nav.mutate();
+            nav.setTint(textColor);
+            binding.toolbar.setNavigationIcon(nav);
+        }
+    }
+
+    private void showDatePicker(final EditText editText) {
         final Calendar calendar = Calendar.getInstance();
         new DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
             calendar.set(year, month, dayOfMonth);
-            new TimePickerDialog(this, (view1, hourOfDay, minute) -> {
-                calendar.set(Calendar.HOUR_OF_DAY, hourOfDay);
-                calendar.set(Calendar.MINUTE, minute);
-                editText.setText(dateTimeFormat.format(calendar.getTime()));
-            }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), false).show();
+            editText.setText(dateFormat.format(calendar.getTime()));
         }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).show();
+    }
+
+    private void showTimePicker(final EditText editText) {
+        final Calendar calendar = Calendar.getInstance();
+        new TimePickerDialog(this, (view, hourOfDay, minute) -> {
+            calendar.set(Calendar.HOUR_OF_DAY, hourOfDay);
+            calendar.set(Calendar.MINUTE, minute);
+            editText.setText(timeFormat.format(calendar.getTime()));
+        }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), false).show();
     }
 
     private void loadEvent(int eventId) {
@@ -104,14 +148,20 @@ public class AddEventActivity extends AppCompatActivity {
                 if (currentEvent != null) {
                     binding.titleEditText.setText(currentEvent.title);
                     if (currentEvent.startDate != null) {
-                        binding.startDateEditText.setText(dateTimeFormat.format(new Date(currentEvent.startDate)));
+                        Date start = new Date(currentEvent.startDate);
+                        binding.startDateEditText.setText(dateFormat.format(start));
+                        binding.startTimeEditText.setText(timeFormat.format(start));
                     }
                     if (currentEvent.endDate != null) {
-                        binding.endDateEditText.setText(dateTimeFormat.format(new Date(currentEvent.endDate)));
+                        Date end = new Date(currentEvent.endDate);
+                        binding.endDateEditText.setText(dateFormat.format(end));
+                        binding.endTimeEditText.setText(timeFormat.format(end));
                     }
                     binding.locationEditText.setText(currentEvent.location);
                     binding.notesEditText.setText(currentEvent.notes);
                     binding.reminderSpinner.setSelection(currentEvent.reminder);
+                    binding.recurrenceSpinner.setSelection(recurrenceIndex(currentEvent.recurrence));
+                    binding.prioritySpinner.setSelection(Math.max(0, Math.min(currentEvent.priority, 3)));
                     if ("TASK".equalsIgnoreCase(currentEvent.type)) {
                         binding.radioTask.setChecked(true);
                     } else {
@@ -159,8 +209,8 @@ public class AddEventActivity extends AppCompatActivity {
         }
         String type = checkedTypeId == binding.radioTask.getId() ? "TASK" : "EVENT";
 
-        Long startDate = parseDate(binding.startDateEditText);
-        Long endDate = parseDate(binding.endDateEditText);
+        Long startDate = buildDateTime(binding.startDateEditText, binding.startTimeEditText);
+        Long endDate = buildDateTime(binding.endDateEditText, binding.endTimeEditText);
 
         if ("TASK".equals(type)) {
             endDate = startDate;
@@ -171,6 +221,8 @@ public class AddEventActivity extends AppCompatActivity {
         }
 
         int reminderSelection = binding.reminderSpinner.getSelectedItemPosition();
+        String recurrenceValue = recurrenceValues[binding.recurrenceSpinner.getSelectedItemPosition()];
+        int priorityValue = binding.prioritySpinner.getSelectedItemPosition();
 
         final Long finalStartDate = startDate;
         final Long finalEndDate = endDate;
@@ -189,6 +241,10 @@ public class AddEventActivity extends AppCompatActivity {
             currentEvent.reminder = reminderSelection;
             currentEvent.type = finalType;
             currentEvent.categoryId = finalSelectedCategoryId;
+            currentEvent.recurrence = recurrenceValue;
+            // Recurrence end is optional; default to open-ended so recurring instances show in future.
+            currentEvent.recurrenceEndDate = null;
+            currentEvent.priority = priorityValue;
 
             long eventId;
             if (currentEvent.id == 0) {
@@ -208,6 +264,40 @@ public class AddEventActivity extends AppCompatActivity {
                 finish();
             });
         });
+    }
+
+    private Long buildDateTime(EditText dateField, EditText timeField) {
+        String dateText = dateField.getText().toString();
+        String timeText = timeField.getText().toString();
+        if (TextUtils.isEmpty(dateText) && TextUtils.isEmpty(timeText)) {
+            return null;
+        }
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        if (!TextUtils.isEmpty(dateText)) {
+            try {
+                Date parsedDate = dateFormat.parse(dateText);
+                cal.setTime(parsedDate);
+            } catch (ParseException e) {
+                // ignore bad date
+            }
+        }
+        if (!TextUtils.isEmpty(timeText)) {
+            try {
+                Date parsedTime = timeFormat.parse(timeText);
+                Calendar tCal = Calendar.getInstance();
+                tCal.setTime(parsedTime);
+                cal.set(Calendar.HOUR_OF_DAY, tCal.get(Calendar.HOUR_OF_DAY));
+                cal.set(Calendar.MINUTE, tCal.get(Calendar.MINUTE));
+            } catch (ParseException e) {
+                // ignore bad time
+            }
+        } else {
+            cal.set(Calendar.HOUR_OF_DAY, 0);
+            cal.set(Calendar.MINUTE, 0);
+        }
+        return cal.getTimeInMillis();
     }
 
     private void scheduleNotification(int eventId, String eventTitle, long startTime, long endTime, int reminderSelection) {
@@ -349,5 +439,13 @@ public class AddEventActivity extends AppCompatActivity {
         } else if ("EVENT".equalsIgnoreCase(prefillType)) {
             binding.radioEvent.setChecked(true);
         }
+    }
+
+    private int recurrenceIndex(String value) {
+        if (value == null) return 0;
+        for (int i = 0; i < recurrenceValues.length; i++) {
+            if (recurrenceValues[i].equalsIgnoreCase(value)) return i;
+        }
+        return 0;
     }
 }

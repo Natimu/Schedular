@@ -8,12 +8,12 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="60dp"
+        android:layout_height="@dimen/calendar_row_height"
         android:orientation="horizontal">
 
         <View
             android:id="@+id/weekTab"
-            android:layout_width="22dp"
+            android:layout_width="@dimen/calendar_week_tab_width"
             android:layout_height="match_parent"
             android:layout_marginEnd="6dp"
             android:background="@color/line_gray" />
@@ -28,7 +28,7 @@
 
     <View
         android:layout_width="match_parent"
-        android:layout_height="1dp"
+        android:layout_height="@dimen/calendar_divider_thickness"
         android:layout_marginTop="4dp"
         android:background="@color/line_gray" />
 

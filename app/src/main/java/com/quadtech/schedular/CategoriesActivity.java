@@ -10,6 +10,8 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
+import android.graphics.drawable.Drawable;
+import androidx.core.content.ContextCompat;
 
 import com.quadtech.schedular.CategoryAdapter.CategoryWithPreview;
 import com.quadtech.schedular.databinding.ActivityCategoriesBinding;
@@ -44,12 +46,13 @@ public class CategoriesActivity extends AppCompatActivity {
         setSupportActionBar(binding.toolbar);
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         getSupportActionBar().setTitle(R.string.categories_title);
+        styleToolbar();
 
         db = AppDatabase.getDatabase(getApplicationContext());
 
         adapter = new CategoryAdapter(categoryItems, category -> {
-            Intent intent = new Intent(this, AddCategoryActivity.class);
-            intent.putExtra("categoryId", category.id);
+            Intent intent = new Intent(this, CategorySummaryActivity.class);
+            intent.putExtra(CategorySummaryActivity.EXTRA_CATEGORY_ID, category.id);
             categoryResultLauncher.launch(intent);
         });
         binding.categoriesRecyclerView.setLayoutManager(new LinearLayoutManager(this));
@@ -58,6 +61,22 @@ public class CategoriesActivity extends AppCompatActivity {
         binding.addCategoryFab.setOnClickListener(v -> {
             Intent intent = new Intent(this, AddCategoryActivity.class);
             categoryResultLauncher.launch(intent);
+        });
+
+        binding.bottomNavigation.setSelectedItemId(R.id.nav_view_categories);
+        binding.bottomNavigation.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_view_categories) {
+                return true;
+            } else if (id == R.id.nav_view_monthly) {
+                startActivity(new Intent(this, MainActivity.class));
+                return true;
+            } else if (id == R.id.nav_create_item) {
+                Intent intent = new Intent(this, AddEventActivity.class);
+                startActivity(intent);
+                return true;
+            }
+            return false;
         });
 
         loadCategories();
@@ -87,5 +106,22 @@ public class CategoriesActivity extends AppCompatActivity {
             return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    private void styleToolbar() {
+        int textColor = ContextCompat.getColor(this, android.R.color.black);
+        binding.toolbar.setTitleTextColor(textColor);
+        Drawable overflow = binding.toolbar.getOverflowIcon();
+        if (overflow != null) {
+            overflow = overflow.mutate();
+            overflow.setTint(textColor);
+            binding.toolbar.setOverflowIcon(overflow);
+        }
+        Drawable nav = binding.toolbar.getNavigationIcon();
+        if (nav != null) {
+            nav = nav.mutate();
+            nav.setTint(textColor);
+            binding.toolbar.setNavigationIcon(nav);
+        }
     }
 }

@@ -9,7 +9,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import android.view.ViewGroup;
@@ -19,9 +19,9 @@ import org.threeten.bp.DayOfWeek;
 import org.threeten.bp.format.DateTimeFormatter;
 import org.threeten.bp.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
 import java.util.Map;
 
 public class CustomCalendarView extends LinearLayout {
@@ -42,8 +42,8 @@ public class CustomCalendarView extends LinearLayout {
 
     private Mode mode = Mode.MONTH;
     private LocalDate anchorDate = LocalDate.now();
-    private LocalDate selectedDate = LocalDate.now();
-    private final Map<LocalDate, Integer> eventColors = new HashMap<>();
+    private LocalDate selectedDate = null;
+    private final Map<LocalDate, List<Integer>> eventColors = new HashMap<>();
 
     private TextView monthTitle;
     private ImageButton prevButton;
@@ -120,11 +120,22 @@ public class CustomCalendarView extends LinearLayout {
         refresh();
     }
 
+    public void clearSelection() {
+        this.selectedDate = null;
+        refresh();
+    }
+
+    public void setAnchorDate(LocalDate date) {
+        if (date == null) return;
+        this.anchorDate = date;
+        refresh();
+    }
+
     public LocalDate getSelectedDate() {
         return selectedDate;
     }
 
-    public void setEventDates(Map<LocalDate, Integer> datesWithColors) {
+    public void setEventDates(Map<LocalDate, List<Integer>> datesWithColors) {
         eventColors.clear();
         if (datesWithColors != null) {
             eventColors.putAll(datesWithColors);
@@ -186,8 +197,10 @@ public class CustomCalendarView extends LinearLayout {
     private DayCell makeCell(LocalDate date, boolean inMonth) {
         boolean isToday = LocalDate.now().equals(date);
         boolean isSelected = selectedDate != null && selectedDate.equals(date);
-        Integer color = eventColors.get(date);
-        return new DayCell(date, inMonth, isToday, isSelected, color);
+        List<Integer> colors = eventColors.get(date);
+        boolean hasEvent = colors != null && !colors.isEmpty();
+        List<Integer> safeColors = hasEvent ? colors : Collections.emptyList();
+        return new DayCell(date, inMonth, isToday, isSelected, hasEvent, safeColors);
     }
 
     private class CalendarAdapter extends RecyclerView.Adapter<WeekViewHolder> {
@@ -241,16 +254,43 @@ public class CustomCalendarView extends LinearLayout {
                 dayView.setLayoutParams(lp);
 
                 TextView dayText = dayView.findViewById(R.id.dayText);
-                View eventBar = dayView.findViewById(R.id.eventBar);
+                LinearLayout dotsContainer = dayView.findViewById(R.id.eventDotsContainer);
 
                 dayText.setText(String.valueOf(cell.date.getDayOfMonth()));
-                dayText.setAlpha(cell.inMonth ? 1f : 0.4f);
-
-                if (cell.eventColor != null) {
-                    eventBar.setVisibility(View.VISIBLE);
-                    eventBar.setBackgroundColor(cell.eventColor);
+                if (cell.inMonth) {
+                    dayText.setTextColor(ContextCompat.getColor(getContext(), android.R.color.black));
                 } else {
-                    eventBar.setVisibility(View.GONE);
+                    dayText.setTextColor(ContextCompat.getColor(getContext(), R.color.light_gray));
+                }
+
+                dotsContainer.removeAllViews();
+                if (cell.hasEvent) {
+                    dotsContainer.setVisibility(View.VISIBLE);
+                    int size = getResources().getDimensionPixelSize(R.dimen.calendar_dot_size);
+                    int spacing = getResources().getDimensionPixelSize(R.dimen.calendar_dot_spacing);
+                    int maxDots = Math.min(3, cell.eventColors.size());
+                    for (int i = 0; i < maxDots; i++) {
+                        View dot = new View(getContext());
+                        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(size, size);
+                        if (i > 0) {
+                            dotLp.setMarginStart(spacing);
+                        }
+                        dot.setLayoutParams(dotLp);
+                        android.graphics.drawable.Drawable dotDrawable = ContextCompat.getDrawable(getContext(), R.drawable.event_dot_background);
+                        if (dotDrawable != null) {
+                            dotDrawable = dotDrawable.mutate();
+                            Integer colorInt = cell.eventColors.get(i);
+                            if (colorInt != null) {
+                                dotDrawable.setTint(colorInt);
+                            } else {
+                                dotDrawable.setTint(android.graphics.Color.DKGRAY);
+                            }
+                            dot.setBackground(dotDrawable);
+                        }
+                        dotsContainer.addView(dot);
+                    }
+                } else {
+                    dotsContainer.setVisibility(View.GONE);
                 }
 
                 if (cell.isSelected) {
@@ -286,14 +326,16 @@ public class CustomCalendarView extends LinearLayout {
         final boolean inMonth;
         final boolean isToday;
         final boolean isSelected;
-        final Integer eventColor;
+        final boolean hasEvent;
+        final List<Integer> eventColors;
 
-        DayCell(LocalDate date, boolean inMonth, boolean isToday, boolean isSelected, Integer eventColor) {
+        DayCell(LocalDate date, boolean inMonth, boolean isToday, boolean isSelected, boolean hasEvent, List<Integer> eventColors) {
             this.date = date;
             this.inMonth = inMonth;
             this.isToday = isToday;
             this.isSelected = isSelected;
-            this.eventColor = eventColor;
+            this.hasEvent = hasEvent;
+            this.eventColors = eventColors;
         }
     }
 

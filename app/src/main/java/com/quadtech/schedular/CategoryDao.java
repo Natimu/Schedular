@@ -16,6 +16,12 @@ public interface CategoryDao {
     @Query("SELECT * FROM categories WHERE id = :id")
     Category getById(int id);
 
+    @Query("SELECT COUNT(*) FROM categories")
+    int getCount();
+
+    @Query("DELETE FROM categories")
+    void deleteAll();
+
     @Insert
     long insert(Category category);
 

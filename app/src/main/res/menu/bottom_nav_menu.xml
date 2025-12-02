@@ -5,11 +5,11 @@
         android:icon="@android:drawable/ic_input_add"
         android:title="@string/create_item" />
     <item
-        android:id="@+id/nav_view_categories"
-        android:icon="@android:drawable/ic_menu_agenda"
-        android:title="@string/view_categories" />
+        android:id="@+id/nav_view_monthly"
+        android:icon="@drawable/ic_calendar_outline"
+        android:title="@string/monthly_view" />
     <item
-        android:id="@+id/nav_view_unassigned"
-        android:icon="@android:drawable/ic_menu_sort_by_size"
-        android:title="@string/view_unassigned_tasks" />
+        android:id="@+id/nav_view_categories"
+        android:icon="@android:drawable/ic_menu_manage"
+        android:title="@string/view_categories" />
 </menu>

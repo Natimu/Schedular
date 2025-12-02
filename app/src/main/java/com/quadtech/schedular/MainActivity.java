@@ -5,9 +5,12 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.core.content.ContextCompat;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -45,7 +48,7 @@ public class MainActivity extends AppCompatActivity {
         result -> {
             if (result.getResultCode() == Activity.RESULT_OK) {
                 loadEvents();
-                loadEventsForDate(selectedDate);
+                loadEventsForDate(getDisplayDate());
             }
         });
 
@@ -56,13 +59,15 @@ public class MainActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         setSupportActionBar(binding.toolbar);
+        styleToolbar();
 
         db = AppDatabase.getDatabase(getApplicationContext());
 
         binding.calendarView.setMode(CustomCalendarView.Mode.MONTH);
-        binding.calendarView.setSelectedDate(LocalDate.now());
-        selectedDate = LocalDate.now();
-        loadEventsForDate(selectedDate);
+        binding.calendarView.setAnchorDate(LocalDate.now());
+        binding.calendarView.clearSelection();
+        selectedDate = null;
+        loadEventsForDate(LocalDate.now());
         loadCategories();
 
         binding.bottomNavigation.setOnItemSelectedListener(item -> handleNavigationAction(item.getItemId()));
@@ -83,9 +88,9 @@ public class MainActivity extends AppCompatActivity {
 
         adapter = new EventAdapter(eventList,
             event -> {
-                Intent intent = new Intent(MainActivity.this, AddEventActivity.class);
-                intent.putExtra("eventId", event.id);
-                eventResultLauncher.launch(intent);
+                Intent intent = new Intent(MainActivity.this, EventSummaryActivity.class);
+                intent.putExtra(EventSummaryActivity.EXTRA_EVENT_ID, event.id);
+                startActivity(intent);
             },
             event -> {
                 new AlertDialog.Builder(MainActivity.this)
@@ -114,23 +119,16 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         loadCategories();
-        loadEvents();
-        loadEventsForDate(selectedDate);
+        loadEventsForDate(getDisplayDate());
     }
 
     private void loadEvents() {
         executor.execute(() -> {
             List<Event> events = db.eventDao().getAllEvents();
-            Map<LocalDate, Integer> dates = new HashMap<>();
+            Map<LocalDate, List<Integer>> dates = new HashMap<>();
 
             for (Event event : events) {
-                if (event.startDate == null) continue;
-                LocalDate startDate = Instant.ofEpochMilli(event.startDate).atZone(ZoneId.systemDefault()).toLocalDate();
-                LocalDate endDate = Instant.ofEpochMilli(event.endDate != null ? event.endDate : event.startDate).atZone(ZoneId.systemDefault()).toLocalDate();
-                Integer colorInt = resolveCategoryColor(event.categoryId);
-                for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
-                    dates.put(date, colorInt);
-                }
+                addOccurrencesForEvent(dates, event);
             }
 
             runOnUiThread(() -> binding.calendarView.setEventDates(dates));
@@ -148,22 +146,33 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void addOccurrencesForEvent(Map<LocalDate, List<Integer>> dates, Event event) {
+        if (event.startDate == null) return;
+        Integer colorInt = resolveCategoryColor(event.categoryId);
+        LocalDate startDate = Instant.ofEpochMilli(event.startDate).atZone(ZoneId.systemDefault()).toLocalDate();
+        LocalDate limit = startDate.plusYears(1);
+        LocalDate recurrenceEnd = event.recurrenceEndDate != null
+            ? Instant.ofEpochMilli(event.recurrenceEndDate).atZone(ZoneId.systemDefault()).toLocalDate()
+            : limit;
+        LocalDate end = recurrenceEnd.isBefore(limit) ? recurrenceEnd : limit;
+        for (LocalDate d = startDate; !d.isAfter(end); d = d.plusDays(1)) {
+            if (RecurrenceUtils.occursOn(event, d)) {
+                List<Integer> colors = dates.computeIfAbsent(d, key -> new ArrayList<>());
+                colors.add(colorInt);
+            }
+        }
+    }
+
     private void loadEventsForDate(LocalDate date) {
         if (date == null) return;
         executor.execute(() -> {
-            Calendar calStart = Calendar.getInstance();
-            calStart.setTimeInMillis(date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
-            calStart.set(Calendar.HOUR_OF_DAY, 0);
-            calStart.set(Calendar.MINUTE, 0);
-            calStart.set(Calendar.SECOND, 0);
-
-            Calendar calEnd = Calendar.getInstance();
-            calEnd.setTimeInMillis(date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
-            calEnd.set(Calendar.HOUR_OF_DAY, 23);
-            calEnd.set(Calendar.MINUTE, 59);
-            calEnd.set(Calendar.SECOND, 59);
-
-            List<Event> dailyEvents = db.eventDao().getEventsForDate(calStart.getTimeInMillis(), calEnd.getTimeInMillis());
+            List<Event> allEvents = db.eventDao().getAllEvents();
+            List<Event> dailyEvents = new ArrayList<>();
+            for (Event event : allEvents) {
+                if (RecurrenceUtils.occursOn(event, date)) {
+                    dailyEvents.add(event);
+                }
+            }
 
             runOnUiThread(() -> {
                 eventList.clear();
@@ -175,12 +184,34 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private LocalDate getDisplayDate() {
+        return selectedDate != null ? selectedDate : LocalDate.now();
+    }
+
+    private void styleToolbar() {
+        int accent = ContextCompat.getColor(this, R.color.light_baby_blue);
+        int textColor = Color.BLACK;
+        binding.toolbar.setBackgroundColor(accent);
+        binding.toolbar.setTitleTextColor(textColor);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setTitle(R.string.monthly_view);
+        } else {
+            binding.toolbar.setTitle(getString(R.string.monthly_view));
+        }
+        Drawable overflow = binding.toolbar.getOverflowIcon();
+        if (overflow != null) {
+            overflow = overflow.mutate();
+            overflow.setTint(textColor);
+            binding.toolbar.setOverflowIcon(overflow);
+        }
+    }
+
     private void deleteEvent(Event event) {
         executor.execute(() -> {
             db.eventDao().delete(event);
             runOnUiThread(() -> {
                 loadEvents();
-                loadEventsForDate(selectedDate);
+                loadEventsForDate(getDisplayDate());
                 Toast.makeText(MainActivity.this, "Event deleted", Toast.LENGTH_SHORT).show();
             });
         });
@@ -218,6 +249,8 @@ public class MainActivity extends AppCompatActivity {
                 if (adapter != null) {
                     adapter.notifyDataSetChanged();
                 }
+                // Reload events so calendar bars pick up the latest category colors on launch
+                loadEvents();
             });
         });
     }
@@ -237,8 +270,12 @@ public class MainActivity extends AppCompatActivity {
             return true;
         } else if (itemId == R.id.action_daily_view) {
             Intent intent = new Intent(this, DailyViewActivity.class);
-            intent.putExtra("selectedDate", selectedDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+            LocalDate dateForIntent = getDisplayDate();
+            intent.putExtra("selectedDate", dateForIntent.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
             eventResultLauncher.launch(intent);
+            return true;
+        } else if (itemId == R.id.action_unassigned) {
+            startActivity(new Intent(this, UnassignedTasksActivity.class));
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -246,35 +283,24 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean handleNavigationAction(int itemId) {
         if (itemId == R.id.nav_create_item) {
-            showCreateTypeDialog();
+            openAddEventScreen("EVENT");
             return true;
         } else if (itemId == R.id.nav_view_categories) {
             startActivity(new Intent(this, CategoriesActivity.class));
             return true;
-        } else if (itemId == R.id.nav_view_unassigned) {
-            startActivity(new Intent(this, UnassignedTasksActivity.class));
+        } else if (itemId == R.id.nav_view_monthly) {
+            // already here
             return true;
         }
         return false;
     }
 
-    private void showCreateTypeDialog() {
-        String[] options = {getString(R.string.event_label), getString(R.string.task_label)};
-        new AlertDialog.Builder(this)
-            .setTitle(R.string.create_item)
-            .setItems(options, (dialog, which) -> {
-                if (which == 0) {
-                    openAddEventScreen("EVENT");
-                } else {
-                    openAddEventScreen("TASK");
-                }
-            })
-            .show();
-    }
-
     private void openAddEventScreen(String type) {
         Intent intent = new Intent(MainActivity.this, AddEventActivity.class);
-        intent.putExtra("selectedDate", selectedDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        LocalDate dateForIntent = getDisplayDate();
+        if (dateForIntent != null) {
+            intent.putExtra("selectedDate", dateForIntent.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        }
         intent.putExtra("prefillType", type);
         eventResultLauncher.launch(intent);
     }

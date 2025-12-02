@@ -8,6 +8,20 @@
         <item>1 day before</item>
     </string-array>
 
+    <string-array name="recurrence_options">
+        <item>None</item>
+        <item>Daily</item>
+        <item>Weekly</item>
+        <item>Monthly</item>
+    </string-array>
+
+    <string-array name="priority_options">
+        <item>None</item>
+        <item>Low</item>
+        <item>Medium</item>
+        <item>High</item>
+    </string-array>
+
     <string-array name="category_color_names">
         <item>Coral</item>
         <item>Amber</item>

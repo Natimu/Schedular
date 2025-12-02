@@ -2,9 +2,9 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:layout_margin="1dp"
+    android:layout_margin="@dimen/calendar_day_margin"
     android:foreground="?attr/selectableItemBackgroundBorderless"
-    android:padding="8dp">
+    android:padding="@dimen/calendar_day_padding">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -19,12 +19,13 @@
             android:textAppearance="@style/TextAppearance.AppCompat.Medium"
             android:layout_marginBottom="4dp" />
 
-        <View
-            android:id="@+id/eventBar"
-            android:layout_width="match_parent"
-            android:layout_height="8dp"
-            android:layout_marginTop="8dp"
-            android:background="@android:color/darker_gray"
+        <LinearLayout
+            android:id="@+id/eventDotsContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="6dp"
+            android:gravity="start|center_vertical"
             android:visibility="gone" />
     </LinearLayout>
 
