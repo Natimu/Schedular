@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="horizontal"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:padding="8dp"
+    android:gravity="center_vertical">
+
+    <ImageButton
+        android:id="@+id/monthPrev"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:contentDescription="@string/previous"
+        android:src="@drawable/ic_arrow_left_black"
+        android:background="@android:color/transparent"/>
+
+    <TextView
+        android:id="@+id/monthTitle"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:textStyle="bold"
+        android:textSize="18sp"
+        android:layout_height="wrap_content"/>
+
+    <ImageButton
+        android:id="@+id/monthNext"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:src="@drawable/ic_arrow_right_black"
+        android:contentDescription="@string/next"
+        android:background="@android:color/transparent"/>
+</LinearLayout>

@@ -29,6 +29,10 @@
         <item>Sky</item>
         <item>Lavender</item>
         <item>Slate</item>
+        <item>Latte</item>
+        <item>Purple</item>
+        <item>Clay Sand</item>
+        <item>Misty Sage</item>
     </string-array>
 
     <string-array name="category_color_values">
@@ -38,5 +42,9 @@
         <item>#38BDF8</item>
         <item>#C084FC</item>
         <item>#94A3B8</item>
+        <item>#D7C3A3</item>
+        <item>#800080</item>
+        <item>#C08A64</item>
+        <item>#A6B8A9</item>
     </string-array>
 </resources>

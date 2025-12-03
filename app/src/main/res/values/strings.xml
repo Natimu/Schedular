@@ -47,4 +47,5 @@
     <string name="location_prefix">Location: %1$s</string>
     <string name="category_summary">Category Summary</string>
     <string name="no_description">No description</string>
+    <string name="tasks_events_view">Tasks / Events View</string>
 </resources>
